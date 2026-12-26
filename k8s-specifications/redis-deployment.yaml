@@ -8,6 +8,9 @@ metadata:
   namespace: default
 spec:
   replicas: 1
+  minReadySeconds: 10
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 3
   strategy:
     type: Recreate
   selector:
@@ -23,6 +26,7 @@ spec:
         prometheus.io/port: "6379"
     spec:
       serviceAccountName: redis
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: false
         fsGroup: 1000
@@ -54,6 +58,14 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3
+        startupProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
         readinessProbe:
           exec:
             command:
@@ -63,6 +75,13 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 3
           failureThreshold: 2
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 5
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: false

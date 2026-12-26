@@ -8,6 +8,9 @@ metadata:
   namespace: default
 spec:
   replicas: 2
+  minReadySeconds: 10
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 3
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -25,6 +28,7 @@ spec:
         prometheus.io/scrape: "true"
     spec:
       serviceAccountName: worker
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: false
         fsGroup: 1000
@@ -52,6 +56,15 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "test -f /proc/1/status"
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
         readinessProbe:
           exec:
             command:
@@ -62,6 +75,13 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 3
           failureThreshold: 2
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 5
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: false
