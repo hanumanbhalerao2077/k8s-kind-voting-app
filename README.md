@@ -1,6 +1,6 @@
 # K8s Kind Voting App - Enhanced DevOps Implementation
 
-A comprehensive Kubernetes-based voting application with production-ready features including Infrastructure as Code, CI/CD, monitoring, logging, security, and testing.
+A Kubernetes voting application and DevOps reference implementation with Infrastructure as Code, CI/CD, monitoring, logging, security, and testing configurations.
 
 ## 📋 Table of Contents
 
@@ -15,7 +15,7 @@ A comprehensive Kubernetes-based voting application with production-ready featur
 
 ## Overview
 
-This project demonstrates a complete DevOps workflow for deploying and managing a scalable microservices application on Kubernetes. It includes:
+This repository demonstrates a DevOps workflow for deploying a microservices application on Kubernetes. It includes:
 
 ### Application Components
 - **Vote Service** (Python Flask): Frontend for casting votes
@@ -112,15 +112,12 @@ terraform output
 # SSH into the EC2 instance
 ssh -i voting-app.pem ubuntu@<instance-ip>
 
-# On EC2 instance, create namespace
-kubectl create namespace voting-app
-
-# Apply Kubernetes manifests
+# Apply the manifests (they target the default namespace)
 kubectl apply -f k8s-specifications/
 
 # Verify deployments
-kubectl get deployments
-kubectl get pods
+kubectl get deployments -n default
+kubectl get pods -n default
 ```
 
 ### 3. Access Services
@@ -130,8 +127,8 @@ kubectl get pods
 kubectl get svc
 
 # Port forward to access locally
-kubectl port-forward svc/vote 5000:80
-kubectl port-forward svc/result 5001:80
+kubectl port-forward svc/vote 5000:8080
+kubectl port-forward svc/result 5001:8080
 kubectl port-forward -n monitoring svc/grafana 3000:3000
 kubectl port-forward -n logging svc/kibana 5601:5601
 ```
@@ -143,7 +140,7 @@ kubectl port-forward -n logging svc/kibana 5601:5601
 Complete AWS infrastructure provisioning with single command.
 
 **Features:**
-- EC2 instance creation with auto-scaling group
+- EC2 instance creation
 - VPC and security groups
 - IAM roles and policies
 - Automated Docker, Kind, kubectl, Helm installation
@@ -165,7 +162,7 @@ Automated build, test, and deployment workflows.
 
 ### 3. **Enhanced Kubernetes Manifests**
 
-Production-ready deployments with:
+Kubernetes deployments with:
 - Resource requests and limits
 - Liveness and readiness probes
 - Horizontal Pod Autoscaler (HPA)
@@ -177,9 +174,9 @@ Production-ready deployments with:
 
 ### 4. **Security**
 
-Comprehensive security hardening:
-- NetworkPolicies for zero-trust networking
-- RBAC with least privilege principle
+Security configurations:
+- Default-deny NetworkPolicies
+- Dedicated ServiceAccounts with Kubernetes API token mounting disabled
 - Security contexts and capabilities
 - Secrets management
 - Image scanning
@@ -271,8 +268,7 @@ Comprehensive testing strategy:
 │   ├── *-service.yaml                 # Service definitions
 │   ├── hpa.yaml                       # Horizontal Pod Autoscaler
 │   ├── persistent-volumes.yaml        # PVC definitions
-│   ├── service-accounts.yaml          # RBAC service accounts
-│   ├── rbac.yaml                      # RBAC roles & bindings
+│   ├── service-accounts.yaml          # Dedicated workload service accounts
 │   ├── network-policies.yaml          # Network security
 │   ├── secrets-config.yaml            # Secrets & ConfigMaps
 │   ├── pod-disruption-budgets.yaml    # Pod disruption budget
@@ -334,8 +330,8 @@ Comprehensive testing strategy:
    - Pod Anti-Affinity rules
 
 4. **Security** ✓
-   - NetworkPolicies (zero-trust)
-   - RBAC with least privilege
+   - Default-deny NetworkPolicies
+   - Dedicated service accounts with API token mounting disabled
    - Security contexts
    - Secret management
 
@@ -457,7 +453,7 @@ kubectl exec -it -n monitoring <grafana-pod> -- curl http://prometheus:9090/-/he
 Automated Deployment of Scalable Applications on AWS EC2 with Kubernetes and Argo CD
 
 ### Description:
-Engineered and implemented a production-grade Kubernetes infrastructure with comprehensive DevOps tooling. Designed Infrastructure as Code using Terraform for automated AWS provisioning. Implemented GitHub Actions CI/CD pipelines with Docker image building, vulnerability scanning, and automated deployments via Argo CD. Enhanced Kubernetes manifests with resource management, health checks, and auto-scaling capabilities. Implemented comprehensive security with NetworkPolicies and RBAC. Set up monitoring with Prometheus/Grafana and centralized logging with Loki. Developed E2E and load testing suites using k6, achieving sub-500ms response times under 100 concurrent users.
+Implemented a Kubernetes voting application reference with Terraform infrastructure, GitHub Actions pipelines, Docker image scanning, and an optional Argo CD deployment workflow. The repository includes Kubernetes health checks, resource management, HPA definitions, NetworkPolicies, dedicated service accounts, monitoring manifests, and k6 test scripts.
 
 ### Key Technologies & Skills:
 - **Cloud**: AWS EC2, VPC, Security Groups, IAM
@@ -466,13 +462,13 @@ Engineered and implemented a production-grade Kubernetes infrastructure with com
 - **CI/CD**: GitHub Actions, Argo CD, Docker
 - **Monitoring**: Prometheus, Grafana, kube-state-metrics
 - **Logging**: ELK Stack, Loki, Filebeat, Promtail
-- **Security**: NetworkPolicies, RBAC, Pod Security, Secrets Management
+- **Security**: NetworkPolicies, SecurityContexts, seccomp profiles, Secrets Management
 - **Testing**: k6, Performance Testing, E2E Testing
 - **Networking**: VPC, Security Groups, NetworkPolicies
 
 ### Key Achievements:
-- Automated infrastructure provisioning reducing manual setup by 95%
-- Implemented zero-trust security architecture with NetworkPolicies
-- Set up comprehensive monitoring achieving 99.9% uptime
-- Developed load testing suite validating system performance under 100+ concurrent users
-- Created complete documentation for operations and troubleshooting
+- Added Terraform configuration for AWS EC2, VPC, security groups, IAM, and bootstrap automation
+- Added default-deny NetworkPolicies with explicit application communication paths
+- Added Kubernetes security contexts, seccomp profiles, and disabled API token mounting
+- Added Prometheus/Grafana and ELK/Loki manifest sets
+- Added k6 load test scripts and operational troubleshooting documentation

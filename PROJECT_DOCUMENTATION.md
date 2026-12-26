@@ -29,7 +29,7 @@
 
 ### What is this Project?
 
-The **K8s Kind Voting App** is a comprehensive, production-grade microservices application that demonstrates modern DevOps practices and cloud-native architecture. It implements a simple voting system where users can vote between two options (A or B), with real-time results display, while showcasing enterprise-level infrastructure automation, security, monitoring, and deployment practices.
+The **K8s Kind Voting App** is a microservices application and DevOps learning reference. It implements a simple voting system where users can vote between two options (A or B), with real-time results display, and includes infrastructure, security, monitoring, and deployment configurations for study and adaptation.
 
 **Core Components:**
 - **Vote Service**: Python Flask web application for casting votes
@@ -46,16 +46,16 @@ The **K8s Kind Voting App** is a comprehensive, production-grade microservices a
 - **Argo CD**: GitOps continuous deployment
 - **Prometheus & Grafana**: Monitoring and observability
 - **ELK/Loki Stack**: Centralized logging
-- **Security**: NetworkPolicies, RBAC, Pod Security Standards
+- **Security**: NetworkPolicies, dedicated ServiceAccounts, SecurityContexts, seccomp profiles
 
 ### Why this Project is Needed
 
-This project serves as a **complete DevOps learning platform** and **production-ready reference architecture** that addresses several critical needs:
+This project serves as a **DevOps learning platform** and **reference architecture** that addresses several critical needs:
 
 1. **Learning Platform**: Provides hands-on experience with modern DevOps tools and practices
 2. **Reference Architecture**: Demonstrates industry best practices for microservices deployment
 3. **Interview Preparation**: Showcases comprehensive understanding of cloud-native technologies
-4. **Production Readiness**: Implements enterprise-grade security, monitoring, and scalability
+4. **Learning Focus**: Provides examples of security, monitoring, and scaling configurations
 5. **Infrastructure Automation**: Eliminates manual setup and configuration drift
 6. **Continuous Delivery**: Demonstrates GitOps and automated deployment workflows
 
@@ -73,7 +73,7 @@ This project serves as a **complete DevOps learning platform** and **production-
 
 3. **Security Vulnerabilities**
    - **Problem**: Open network communication, privilege escalation, exposed secrets
-   - **Solution**: NetworkPolicies, RBAC, SecurityContexts, encrypted secrets
+   - **Solution**: NetworkPolicies, dedicated ServiceAccounts, SecurityContexts, and Kubernetes Secrets
 
 4. **Monitoring and Observability Gaps**
    - **Problem**: No visibility into system health, performance issues undetected
@@ -146,7 +146,7 @@ This project serves as a **complete DevOps learning platform** and **production-
 | Category | Tools | Purpose |
 |----------|-------|---------|
 | **Network Security** | NetworkPolicies | Pod-level traffic control |
-| **Access Control** | RBAC (Roles, RoleBindings) | Kubernetes authorization |
+| **Access Control** | Dedicated ServiceAccounts with API tokens disabled | Workload identity without Kubernetes API access |
 | **Pod Security** | SecurityContexts | Container security hardening |
 | **Secrets Management** | Kubernetes Secrets | Credential storage |
 | **Image Security** | Trivy scanning | Container vulnerability scanning |
@@ -174,9 +174,9 @@ This project serves as a **complete DevOps learning platform** and **production-
 - ✅ Configured Pod Anti-Affinity and Pod Disruption Budgets
 
 ### 4. Security Hardening
-- ✅ Implemented NetworkPolicies for zero-trust networking
-- ✅ Created RBAC roles and bindings with least privilege
-- ✅ Added SecurityContexts and Pod Security Standards
+- ✅ Implemented default-deny NetworkPolicies
+- ✅ Created dedicated ServiceAccounts with API token mounting disabled
+- ✅ Added SecurityContexts and RuntimeDefault seccomp profiles
 - ✅ Configured Kubernetes Secrets for credential management
 
 ### 5. Monitoring Stack Setup
@@ -436,33 +436,15 @@ spec:
       port: 5432
 ```
 
-**RBAC Configuration:**
+**ServiceAccount Configuration:**
 ```yaml
-# k8s-specifications/rbac.yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+# k8s-specifications/service-accounts.yaml
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: vote-role
-rules:
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["get", "list", "watch"]
-- apiGroups: [""]
-  resources: ["secrets"]
-  resourceNames: ["db-secret"]
-  verbs: ["get"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: vote-role-binding
-subjects:
-- kind: ServiceAccount
   name: vote
-roleRef:
-  kind: Role
-  name: vote-role
-  apiGroup: rbac.authorization.k8s.io
+  namespace: default
+automountServiceAccountToken: false
 ```
 
 ### Phase 5: Monitoring Setup
@@ -676,14 +658,15 @@ export default function () {
 apiVersion: v1
 kind: Service
 metadata:
-  name: vote-service
+  name: vote
 spec:
   selector:
     app: vote
   ports:
-  - port: 80
-    targetPort: 80
-  type: ClusterIP  # Internal load balancing
+  - port: 5000
+    targetPort: 8080
+    nodePort: 31002
+  type: NodePort
 ```
 
 **Ingress Controller:**
@@ -810,15 +793,12 @@ kubectl get pods --all-namespaces
 ### Step 6: Deploy Application Services
 
 ```bash
-# Create application namespace
-kubectl create namespace voting-app
-
-# Deploy all services
+# Deploy all services (the manifests target the default namespace)
 kubectl apply -f k8s-specifications/
 
 # Wait for deployments
-kubectl get deployments
-kubectl get pods
+kubectl get deployments -n default
+kubectl get pods -n default
 
 # Check service endpoints
 kubectl get svc
@@ -837,7 +817,7 @@ kubectl get svc
 
 ```bash
 # Get external IPs
-kubectl get svc -n voting-app
+kubectl get svc -n default
 
 # Vote application: http://<external-ip>:5000
 # Result application: http://<external-ip>:5001
@@ -987,8 +967,7 @@ k8s-kind-voting-app/
 │   ├── *-service.yaml                 # Service definitions
 │   ├── hpa.yaml                       # Horizontal Pod Autoscaling
 │   ├── persistent-volumes.yaml        # PVC definitions
-│   ├── service-accounts.yaml          # RBAC service accounts
-│   ├── rbac.yaml                      # RBAC roles and bindings
+│   ├── service-accounts.yaml          # Dedicated workload service accounts
 │   ├── network-policies.yaml          # Network security policies
 │   ├── secrets-config.yaml            # Secrets and ConfigMaps
 │   ├── pod-disruption-budgets.yaml    # Pod disruption budgets
@@ -1166,7 +1145,7 @@ spec:
     path: k8s-specifications
   destination:
     server: https://kubernetes.default.svc
-    namespace: voting-app
+    namespace: default
   syncPolicy:
     automated:
       prune: true
@@ -1354,15 +1333,15 @@ kubectl scale deployment vote --replicas=3
 
 ### Elevator Pitch (30 seconds)
 
-"This project demonstrates a complete DevOps workflow for deploying a microservices voting application on AWS using Kubernetes. I implemented Infrastructure as Code with Terraform, automated CI/CD pipelines with GitHub Actions, enhanced security with NetworkPolicies and RBAC, and set up comprehensive monitoring with Prometheus and Grafana. The application includes a voting frontend, real-time results display, background worker processing, and persistent storage with PostgreSQL and Redis."
+"This project demonstrates a DevOps workflow for deploying a microservices voting application on AWS using Kubernetes. It includes Terraform infrastructure, GitHub Actions pipelines, NetworkPolicies, dedicated service accounts, and Prometheus/Grafana manifests. The application includes a voting frontend, real-time results display, background worker processing, and persistent storage with PostgreSQL and Redis."
 
 ### Key Achievements to Highlight
 
-1. **Infrastructure Automation**: "I automated the entire AWS infrastructure provisioning using Terraform, reducing setup time from hours to minutes."
+1. **Infrastructure Automation**: "The Terraform configuration defines EC2, VPC, security groups, IAM, and bootstrap automation."
 
-2. **Production-Ready Deployments**: "I enhanced all Kubernetes manifests with health checks, resource limits, auto-scaling, and high availability features."
+2. **Kubernetes Reliability**: "The manifests include health checks, resource limits, rollout controls, HPA definitions, and pod disruption budgets."
 
-3. **Security Implementation**: "I implemented zero-trust networking with NetworkPolicies, least-privilege RBAC, and Pod Security Standards."
+3. **Security Implementation**: "The repository uses default-deny NetworkPolicies, dedicated service accounts with API token mounting disabled, and restricted SecurityContexts."
 
 4. **Monitoring & Observability**: "I set up Prometheus for metrics collection, Grafana for visualization, and centralized logging with ELK/Loki stacks."
 
@@ -1370,13 +1349,13 @@ kubectl scale deployment vote --replicas=3
 
 6. **CI/CD Pipeline**: "I created automated pipelines for building, testing, security scanning, and deployment using GitHub Actions and Argo CD."
 
-### Project Impact Metrics
+### Repository Features
 
-- **Infrastructure**: 95% reduction in manual setup time
-- **Security**: Zero-trust architecture with NetworkPolicies
-- **Performance**: Sub-500ms response times under 100 concurrent users
-- **Reliability**: 99.9% uptime with monitoring and alerting
-- **Scalability**: Auto-scaling from 2 to 10 replicas based on load
+- **Infrastructure**: Terraform configuration for EC2, VPC, security groups, IAM, and bootstrap automation
+- **Security**: Default-deny NetworkPolicies and workloads without Kubernetes API tokens
+- **Reliability**: Startup, readiness, and liveness probes plus rollout controls
+- **Scalability**: HPA definitions for vote, result, and worker deployments
+- **Operations**: Prometheus/Grafana and ELK/Loki manifests plus troubleshooting guides
 
 ---
 

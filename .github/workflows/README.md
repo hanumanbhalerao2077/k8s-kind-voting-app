@@ -45,7 +45,7 @@ Triggered on:
 
 Includes:
 - **Unit tests**: Result service (Node.js)
-- **Integration tests**: Vote service with PostgreSQL and Redis
+- **Integration tests**: PostgreSQL and Redis connectivity checks
 - **Dockerfile linting**: Hadolint checks for best practices
 - **Security scans**: Snyk and OWASP Dependency-Check
 

@@ -1,6 +1,6 @@
 # Kubernetes Specifications Enhancements
 
-This directory contains enhanced Kubernetes manifests with production-ready features.
+This directory contains Kubernetes manifests for the voting application and supporting infrastructure.
 
 ## Files Overview
 
@@ -9,7 +9,7 @@ This directory contains enhanced Kubernetes manifests with production-ready feat
 - **result-deployment.yaml**: Result service with enhanced configuration
 - **worker-deployment.yaml**: Worker service as background job processor
 - **db-deployment.yaml**: PostgreSQL database with persistent storage
-- **redis-deployment.yaml**: Redis cache with persistence (RDB)
+- **redis-deployment.yaml**: Redis cache with append-only persistence
 
 ### Supporting Resources
 
@@ -25,7 +25,7 @@ This directory contains enhanced Kubernetes manifests with production-ready feat
   - Worker: scales 2-10 replicas for processing jobs
 
 #### Security
-- **service-accounts.yaml**: ServiceAccounts for RBAC
+- **service-accounts.yaml**: Dedicated ServiceAccounts with API token mounting disabled
 - **secrets-config.yaml**: Secrets and ConfigMaps
   - Database credentials
   - Application configuration
@@ -46,13 +46,18 @@ This directory contains enhanced Kubernetes manifests with production-ready feat
 ### Resource Management
 - **Requests**: Minimum CPU/memory guaranteed
 - **Limits**: Maximum resources allowed
-- **QoS**: Guaranteed for critical services
+- **QoS**: Requests and limits are configured for each workload
 
 ### Health Checks
+- **Startup Probes**: Allow slow-starting workloads to initialize before liveness checks
 - **Liveness Probes**: Restart unhealthy pods
   - HTTP for web services
   - Exec for database/cache
 - **Readiness Probes**: Route traffic only to ready pods
+
+### Graceful Termination
+- **preStop Hook**: Waits 5 seconds before SIGTERM so endpoints can drain
+- **Termination Grace Period**: Allows 30 seconds for shutdown
 
 ### Deployment Strategy
 - **RollingUpdate**: Zero-downtime updates
@@ -62,8 +67,7 @@ This directory contains enhanced Kubernetes manifests with production-ready feat
 ### Security
 - **SecurityContext**: Run as non-root where possible
 - **Capabilities**: Drop unnecessary Linux capabilities
-- **ReadOnlyFilesystem**: Where applicable
-- **ServiceAccounts**: Proper RBAC configuration
+- **ServiceAccounts**: Dedicated identities with API token mounting disabled
 
 ### High Availability
 - **Multiple Replicas**: Minimum 2 for web services
@@ -74,19 +78,16 @@ This directory contains enhanced Kubernetes manifests with production-ready feat
 ## Deployment Order
 
 ```bash
-# 1. Create namespace (if not default)
-kubectl create namespace voting-app
-
-# 2. Create secrets and config first
+# 1. Create secrets and config first
 kubectl apply -f secrets-config.yaml
 
-# 3. Create service accounts
+# 2. Create service accounts
 kubectl apply -f service-accounts.yaml
 
-# 4. Create persistent volumes
+# 3. Create persistent volumes
 kubectl apply -f persistent-volumes.yaml
 
-# 5. Deploy databases first
+# 4. Deploy databases first
 kubectl apply -f db-deployment.yaml
 kubectl apply -f redis-deployment.yaml
 

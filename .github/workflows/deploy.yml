@@ -11,6 +11,13 @@ on:
     types: [completed]
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -47,11 +54,11 @@ jobs:
 
       - name: Wait for deployments
         run: |
-          kubectl rollout status deployment/vote -n default --timeout=5m || true
-          kubectl rollout status deployment/result -n default --timeout=5m || true
-          kubectl rollout status deployment/worker -n default --timeout=5m || true
-          kubectl rollout status deployment/postgres -n default --timeout=5m || true
-          kubectl rollout status deployment/redis -n default --timeout=5m || true
+          kubectl rollout status deployment/vote -n default --timeout=5m
+          kubectl rollout status deployment/result -n default --timeout=5m
+          kubectl rollout status deployment/worker -n default --timeout=5m
+          kubectl rollout status deployment/db -n default --timeout=5m
+          kubectl rollout status deployment/redis -n default --timeout=5m
 
       - name: Get deployment status
         if: always()
