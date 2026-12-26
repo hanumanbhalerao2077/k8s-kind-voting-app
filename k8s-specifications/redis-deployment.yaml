@@ -28,8 +28,12 @@ spec:
       serviceAccountName: redis
       terminationGracePeriodSeconds: 30
       securityContext:
-        runAsNonRoot: false
-        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - image: redis:7-alpine
         imagePullPolicy: IfNotPresent
@@ -85,7 +89,9 @@ spec:
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: false
-          runAsNonRoot: false
+          runAsNonRoot: true
+          runAsUser: 999
+          runAsGroup: 999
           capabilities:
             drop:
               - ALL

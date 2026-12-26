@@ -32,6 +32,8 @@ spec:
       securityContext:
         runAsNonRoot: false
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - image: dockersamples/examplevotingapp_worker:latest
         imagePullPolicy: IfNotPresent

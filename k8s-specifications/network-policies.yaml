@@ -38,9 +38,11 @@ spec:
   ingress:
   - from:
     - podSelector: {}
+    - ipBlock:
+        cidr: 0.0.0.0/0
     ports:
     - protocol: TCP
-      port: 80
+      port: 8080
 
 ---
 # Allow result service ingress from external (port 5001)
@@ -58,9 +60,11 @@ spec:
   ingress:
   - from:
     - podSelector: {}
+    - ipBlock:
+        cidr: 0.0.0.0/0
     ports:
     - protocol: TCP
-      port: 80
+      port: 8080
 
 ---
 # Vote service can reach Redis
@@ -258,7 +262,7 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          name: kube-system
+          kubernetes.io/metadata.name: kube-system
     ports:
     - protocol: UDP
       port: 53
