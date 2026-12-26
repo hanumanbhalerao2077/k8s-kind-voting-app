@@ -51,6 +51,12 @@ resource "aws_instance" "voting_app" {
 
 resource "aws_iam_role" "voting_app" {
   name = "voting-app-ec2-role"
+  tags = merge(
+    var.tags,
+    {
+      Name = "voting-app-ec2-role"
+    }
+  )
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -79,6 +85,12 @@ resource "aws_iam_role_policy_attachment" "cloudwatch" {
 resource "aws_iam_instance_profile" "voting_app" {
   name = "voting-app-instance-profile"
   role = aws_iam_role.voting_app.name
+  tags = merge(
+    var.tags,
+    {
+      Name = "voting-app-instance-profile"
+    }
+  )
 }
 
 resource "aws_ebs_encryption_by_default" "voting_app" {

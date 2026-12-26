@@ -3,9 +3,12 @@ resource "aws_security_group" "voting_app" {
   description = "Security group for voting app EC2 instances"
   vpc_id      = aws_vpc.voting_app.id
 
-  tags = {
-    Name = "voting-app-sg"
-  }
+  tags = merge(
+    var.tags,
+    {
+      Name = "voting-app-sg"
+    }
+  )
 }
 
 # SSH access
@@ -25,7 +28,7 @@ resource "aws_security_group_rule" "kubernetes_api" {
   from_port         = 6443
   to_port           = 6443
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Kubernetes API"
 }
@@ -36,7 +39,7 @@ resource "aws_security_group_rule" "vote_service" {
   from_port         = 5000
   to_port           = 5000
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Vote service"
 }
@@ -47,7 +50,7 @@ resource "aws_security_group_rule" "result_service" {
   from_port         = 5001
   to_port           = 5001
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Result service"
 }
@@ -58,7 +61,7 @@ resource "aws_security_group_rule" "k8s_dashboard" {
   from_port         = 30000
   to_port           = 30001
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Kubernetes Dashboard NodePort range"
 }
@@ -69,7 +72,7 @@ resource "aws_security_group_rule" "grafana" {
   from_port         = 3000
   to_port           = 3000
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Grafana"
 }
@@ -80,7 +83,7 @@ resource "aws_security_group_rule" "prometheus" {
   from_port         = 9090
   to_port           = 9090
   protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
+  cidr_blocks       = var.allowed_public_cidr
   security_group_id = aws_security_group.voting_app.id
   description       = "Prometheus"
 }

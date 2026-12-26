@@ -10,6 +10,9 @@ instance_count = 1
 # SSH access - restrict this in production!
 allowed_ssh_cidr = ["0.0.0.0/0"]  # Change to your IP, e.g., ["203.0.113.0/32"]
 
+# Public application and Kubernetes endpoints - restrict to trusted networks where possible
+allowed_public_cidr = ["0.0.0.0/0"]
+
 root_volume_size = 50
 docker_version   = "latest"
 kubectl_version  = "latest"

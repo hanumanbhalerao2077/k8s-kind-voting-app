@@ -31,6 +31,7 @@ output "subnet_id" {
 output "ssh_command" {
   description = "Command to SSH into the instance"
   value       = format("ssh -i /path/to/your/key.pem ubuntu@%s", aws_instance.voting_app[0].public_ip)
+  sensitive   = true
 }
 
 output "kubernetes_api_endpoint" {

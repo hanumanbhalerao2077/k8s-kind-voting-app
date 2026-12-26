@@ -26,7 +26,6 @@ provider "aws" {
       Project     = "voting-app"
       Environment = var.environment
       ManagedBy   = "Terraform"
-      CreatedAt   = timestamp()
     }
   }
 }

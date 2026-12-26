@@ -65,6 +65,7 @@ Edit `variables.tf` or `terraform.tfvars` to customize:
 - Instance type (e.g., t3.xlarge for more resources)
 - Number of instances
 - Allowed SSH CIDR blocks
+- Allowed public endpoint CIDR blocks
 - Root volume size
 
 ## State Management
@@ -94,6 +95,9 @@ terraform refresh
 ```
 
 ## Troubleshooting
+
+Use `terraform output -json` for machine-readable values. The SSH command output is
+marked sensitive, so use `terraform output -raw ssh_command` when you need to display it.
 
 If Kind cluster fails to start on the EC2 instance, SSH in and check logs:
 ```bash
