@@ -1,7 +1,7 @@
 #!/bin/bash
 # Integration tests for the voting app services
 
-set -e
+set -Eeuo pipefail
 
 DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5432}"
@@ -19,13 +19,12 @@ echo ""
 echo "Test 1: Database Connectivity"
 echo "----------------------------"
 if command -v psql &> /dev/null; then
-  PGPASSWORD="$DB_PASSWORD" psql \
+  if PGPASSWORD="$DB_PASSWORD" PGCONNECT_TIMEOUT=5 psql \
+    --no-password \
     -h "$DB_HOST" \
     -U "$DB_USER" \
     -d "$DB_NAME" \
-    -c "SELECT 1;" > /dev/null 2>&1
-  
-  if [ $? -eq 0 ]; then
+    -c "SELECT 1;" > /dev/null 2>&1; then
     echo "✓ PostgreSQL connection successful"
   else
     echo "✗ PostgreSQL connection failed"
@@ -40,9 +39,7 @@ echo ""
 echo "Test 2: Redis Connectivity"
 echo "-------------------------"
 if command -v redis-cli &> /dev/null; then
-  redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" PING > /dev/null 2>&1
-  
-  if [ $? -eq 0 ]; then
+  if redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -t 5 PING > /dev/null 2>&1; then
     echo "✓ Redis connection successful"
   else
     echo "✗ Redis connection failed"
@@ -58,17 +55,20 @@ echo "Test 3: Database Schema"
 echo "---------------------"
 if command -v psql &> /dev/null; then
   # Check if votes table exists
-  table_count=$(PGPASSWORD="$DB_PASSWORD" psql \
+  if table_count=$(PGPASSWORD="$DB_PASSWORD" PGCONNECT_TIMEOUT=5 psql \
+    --no-password \
     -h "$DB_HOST" \
     -U "$DB_USER" \
     -d "$DB_NAME" \
     -t \
-    -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_name='votes';" 2>/dev/null || echo "0")
-  
-  if [ "$table_count" -gt 0 ]; then
-    echo "✓ Votes table exists"
+    -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_name='votes';" 2>/dev/null); then
+    if [ "$table_count" -gt 0 ]; then
+      echo "✓ Votes table exists"
+    else
+      echo "⚠ Votes table not found (may be OK for fresh installation)"
+    fi
   else
-    echo "⚠ Votes table not found (may be OK for fresh installation)"
+    echo "⚠ Unable to inspect the votes table"
   fi
 fi
 
@@ -78,7 +78,7 @@ echo "Test 4: Redis Data Structure"
 echo "---------------------------"
 if command -v redis-cli &> /dev/null; then
   # Try to get the queue key
-  queue_type=$(redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" TYPE queue 2>/dev/null || echo "none")
+  queue_type=$(redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -t 5 TYPE queue 2>/dev/null || echo "none")
   echo "✓ Redis queue type: $queue_type"
 fi
 
